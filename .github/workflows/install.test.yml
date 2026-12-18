@@ -9,7 +9,7 @@ on:
       - "main"
 
   schedule:
-    - cron: "0 0 * * *" # every day at midnight (utc)
+    - cron: "17 0 * * *" # daily at 00:17 utc, off the top of the hour
 
 jobs:
   install-with-brew:
@@ -24,19 +24,38 @@ jobs:
   install-with-curl:
     runs-on: ubuntu-latest
     steps:
-      - name: Install Harness (with curl)
-        run: curl -sSfL https://raw.githubusercontent.com/manifest-cyber/cli/main/install.sh | sh -s
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      # this should be `manifest-cli`! `manifest` is deprecated now.
+      # Pipes this checkout's install.sh to sh, the way the README's curl
+      # one-liner runs main's copy, so changes are tested before they merge.
+      - name: Install Harness (with curl)
+        run: sh -s < ./install.sh
+
       - name: Verify installation
-        run: manifest --version
+        run: ./bin/manifest-cli --version
           
+  # Runs this checkout's install.sh, not main's, so a change to the Windows .zip
+  # path is tested before it merges.
+  install-with-script-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Harness (with install.sh)
+        run: sh ./install.sh -b ./bin
+
+      - name: Verify installation
+        run: ./bin/manifest-cli.exe --version
+
   install-with-apt:
     runs-on: ubuntu-latest
     steps:
       - name: Add Manifest Fury repository
         run: |
-          echo "deb [trusted=yes] https://manifest.fury.io/apt/ /" | sudo tee /etc/apt/sources.list.d/fury.list
+          echo "deb [trusted=yes] https://apt.fury.io/manifest/ /" | sudo tee /etc/apt/sources.list.d/fury.list
           sudo apt update -y
           
       - name: Install Harness (with apt)
@@ -56,7 +75,7 @@ jobs:
         run: |
           echo '[fury]
           name=Manifest Cyber
-          baseurl=https://manifest.fury.io/yum/
+          baseurl=https://yum.fury.io/manifest/
           enabled=1
           gpgcheck=0' | tee /etc/yum.repos.d/manifest-cyber.repo
           yum install -y manifest-cli
