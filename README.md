@@ -36,7 +36,7 @@ curl -sSfL https://raw.githubusercontent.com/manifest-cyber/cli/main/install.sh 
 <summary>Aptitude (apt)</summary>
 
 ```bash
-echo "deb [trusted=yes] https://repo.fury.io/manifest/ /" > /etc/apt/sources.list.d/fury.list
+echo "deb [trusted=yes] https://apt.fury.io/manifest/ /" > /etc/apt/sources.list.d/fury.list
 sudo apt update
 sudo apt install manifest-cli
 ```
@@ -57,7 +57,7 @@ brew install manifest-cyber/tap/manifest-cli
 ```bash
 echo '[fury]
 name=Manifest Cyber
-baseurl=https://repo.fury.io/manifest/
+baseurl=https://yum.fury.io/manifest/
 enabled=1
 gpgcheck=0' | sudo tee /etc/yum.repos.d/manifest-cyber.repo
 sudo yum install manifest-cli
