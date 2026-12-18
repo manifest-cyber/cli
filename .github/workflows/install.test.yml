@@ -31,6 +31,22 @@ jobs:
       - name: Verify installation
         run: manifest --version
           
+  # Runs this checkout's install.sh, not main's, so a change to the Windows .zip
+  # path is tested before it merges.
+  install-with-script-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Harness (with install.sh)
+        run: sh ./install.sh -b ./bin
+
+      - name: Verify installation
+        run: ./bin/manifest-cli.exe --version
+
   install-with-apt:
     runs-on: ubuntu-latest
     steps:

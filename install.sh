@@ -45,13 +45,21 @@ execute() {
   http_download "${tmpdir}/${TARBALL}" "${TARBALL_URL}"
   http_download "${tmpdir}/${CHECKSUM}" "${CHECKSUM_URL}"
   hash_sha256_verify "${tmpdir}/${TARBALL}" "${tmpdir}/${CHECKSUM}" || return 1
-  (cd "${tmpdir}" && untar "${TARBALL}")
+  # `execute || execute_legacy` turns off set -e in here, so failures must exit
+  # explicitly; a return would fall back to the legacy binary name.
+  (cd "${tmpdir}" && untar "${TARBALL}") || {
+    log_crit "unable to extract ${TARBALL}"
+    exit 1
+  }
   test ! -d "${BINDIR}" && install -d "${BINDIR}"
   for binexe in $BINARIES; do
     if [ "$OS" = "windows" ]; then
       binexe="${binexe}.exe"
     fi
-    install "${tmpdir}/${binexe}" "${BINDIR}/"
+    install "${tmpdir}/${binexe}" "${BINDIR}/" || {
+      log_crit "unable to install ${binexe} into ${BINDIR}"
+      exit 1
+    }
     log_info "installed ${BINDIR}/${binexe}"
 
     # create a symlink to the binary in the current directory
@@ -292,7 +300,17 @@ untar() {
   case "${tarball}" in
   *.tar.gz | *.tgz) tar --no-same-owner -xzf "${tarball}" ;;
   *.tar) tar --no-same-owner -xf "${tarball}" ;;
-  *.zip) unzip "${tarball}" ;;
+  *.zip)
+    # Git Bash on Windows does not always ship unzip; PowerShell is always there.
+    if is_command unzip; then
+      unzip "${tarball}"
+    elif is_command powershell.exe; then
+      powershell.exe -NoProfile -NonInteractive -Command "\$ErrorActionPreference = 'Stop'; Expand-Archive -LiteralPath '${tarball}' -DestinationPath '.' -Force"
+    else
+      log_err "untar needs unzip or powershell.exe to extract ${tarball}"
+      return 1
+    fi
+    ;;
   *)
     log_err "untar unknown archive format for ${tarball}"
     return 1
